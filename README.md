@@ -51,7 +51,7 @@ This starts Postgres only for now. Ingestion and dbt containers arrive in later 
 
 ## Roadmap
 
-- [ ] Phase 0: Scope and setup (in progress)
+- [x] Phase 0: Scope and setup (in progress)
 - [ ] Phase 1: Extract and load
 - [ ] Phase 2: Staging models in dbt
 - [ ] Phase 3: Dimensional modeling
