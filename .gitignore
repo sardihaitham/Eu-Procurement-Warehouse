@@ -1,0 +1,28 @@
+# Secrets and local config
+.env
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# dbt
+dbt/target/
+dbt/dbt_packages/
+dbt/logs/
+profiles.yml
+
+# Data (never commit raw downloads)
+data/
+*.xml
+*.zip
+
+# Docker volumes and local DB files
+pgdata/
+*.duckdb
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
