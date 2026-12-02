@@ -59,6 +59,10 @@ FIELDS = [
     "contract-conclusion-date",
     "total-value",
     "total-value-cur",
+    "result-value-notice",
+    "result-value-cur-notice",
+    "result-value-lot",
+    "result-value-cur-lot",
 ]
 
 PAGE_SIZE = 100  # TED allows up to 250; a smaller page is gentler on the API

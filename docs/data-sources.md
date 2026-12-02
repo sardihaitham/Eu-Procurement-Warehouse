@@ -53,26 +53,43 @@ Source: [TED legal notice](https://ted.europa.eu/en/legal-notice).
 
 ## Fields we request
 
-From the [official TED field list](https://docs.ted.europa.eu/ODS/latest/reuse/field-list.html). The first group is confirmed by the real query. The second group is taken from the field list only and is untested.
+From the [official TED field list](https://docs.ted.europa.eu/ODS/latest/reuse/field-list.html). All 23 fields in the first loader version were accepted by the API during the full 2025 load. The four `result-value-*` fields were added afterwards and have not been loaded yet.
 
 | Meaning | Field | Status |
 |---|---|---|
-| Notice id, dates, type, procedure | `publication-number`, `publication-date`, `notice-type`, `procedure-identifier` | Confirmed |
-| Buyer, CPV, winner, total value | `buyer-name`, `buyer-country`, `classification-cpv`, `winner-name`, `total-value`, `total-value-cur` | Confirmed |
-| Number of tenders received (lot level) | `received-submissions-type-val` (code in `received-submissions-type-code`) | Untested |
-| Winner SME status | `winner-size` | Untested |
-| Winner id, buyer id | `winner-identifier`, `buyer-identifier` | Untested |
-| Tender value per lot | `tender-value`, `tender-value-cur` | Untested |
-| Lot ids | `identifier-lot`, `result-lot-identifier` | Untested |
-| Dispatch and award dates | `dispatch-date`, `contract-conclusion-date` | Untested |
-| Procedure type, contract nature | `procedure-type`, `contract-nature` | Untested |
+| Notice id, dates, type, procedure | `publication-number`, `publication-date`, `notice-type`, `procedure-identifier` | Loaded |
+| Buyer, CPV, winner, total value | `buyer-name`, `buyer-country`, `classification-cpv`, `winner-name`, `total-value`, `total-value-cur` | Loaded |
+| Number of tenders received (lot level) | `received-submissions-type-val`, with the code in `received-submissions-type-code` | Loaded, see below |
+| Winner SME status | `winner-size` | Loaded |
+| Winner id, buyer id | `winner-identifier`, `buyer-identifier` | Loaded |
+| Tender value per lot | `tender-value`, `tender-value-cur` | Loaded |
+| Lot ids | `identifier-lot`, `result-lot-identifier` | Loaded |
+| Dispatch and award dates | `dispatch-date`, `contract-conclusion-date` | Loaded |
+| Procedure type, contract nature | `procedure-type`, `contract-nature` | Loaded |
+| Result value (notice and lot level) | `result-value-notice`, `result-value-lot` and their `-cur-` currency fields | Added, not loaded yet |
+
+## Findings from the first full load (2026-12-02)
+
+- 97,502 distinct award notices for 2025 across the three countries, in 39 logged windows (36 months plus 3 from the January test run). Every window matched the count TED reported.
+- Four January notices matched two countries, so they were stored once. Joint purchases are the likely cause.
+- Fill rates in January 2025 (9,339 notices): winner id 92%, number of tenders 93%, total value 75%, winner SME size 61%, tender value 60%. About 1 notice in 4 has no total value, so spend figures need a coverage caveat.
+- Each tender count carries a type code, so a count means nothing without its code. The [`received-submission-type` code list](https://docs.ted.europa.eu/eforms/latest/reference/code-lists/received-submission-type.html) includes:
+  - `tenders`: tenders in general
+  - `t-esubm`: tenders submitted electronically
+  - `t-sme`, `t-micro`, `t-small`, `t-med`, `t-large`: tenders by size of tenderer
+  - `t-oth-eea`, `t-no-eea`: tenderers from other EEA countries and from outside the EEA
+  - `t-verif-inad`, `t-verif-inad-low`, `t-no-verif`: inadmissible or not yet verified tenders
+  - `part-req`: requests to participate
+- Many notices report only some codes. In the first sample, one notice had only `t-esubm` and no `tenders` count. "Number of bids" must therefore be defined per code, for example only rows with code `tenders`, and coverage reported.
+- In the five sample rows, the code list and the count list had the same length and looked position-paired. Not yet verified across all rows.
+- The size codes (`t-sme`, `t-micro` and so on) allow an "SME share of tenders received" measure. It complements the winner-based measure from `winner-size`.
 
 ## Open items
 
-- [ ] Run the first real load and confirm the untested fields are accepted and filled.
-- [ ] Rate limits are still not documented. The loader pauses between requests and retries on 429 and 5xx responses.
-- [ ] Check how often `received-submissions-type-val` and `winner-size` are empty, since that decides whether the bids and SME questions can be answered.
-- [ ] Check whether the lot-level lists ever line up with each other (see the decision log).
+- [ ] Verify that `received-submissions-type-code` and `received-submissions-type-val` always have the same length (needed before pairing them in dbt).
+- [ ] Compare fill rates of `result-value-notice` and `result-value-lot` against `total-value`, then choose the main value measure.
+- [ ] Rate limits are still not documented. The loader pauses between requests and retries on 429 and 5xx responses. The full-year run finished without errors.
+- [ ] Check whether the other lot-level lists (winner, tender value) ever line up with each other (see the decision log).
 
 ## Chosen slice
 
