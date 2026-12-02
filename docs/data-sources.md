@@ -42,12 +42,37 @@ Source: [TED legal notice](https://ted.europa.eu/en/legal-notice).
 - Notices can contain personal data (contact names, emails, and in rare cases a tenderer who is a natural person). Do not publish raw personal contact fields in marts or screenshots. Drop or hash them in staging.
 - The TED logo cannot be used without permission, so do not put it in the repo.
 
-## Open items (UNVERIFIED)
+## Verified by a real query (2026-12-01)
 
-- [ ] Rate limits and maximum page size (check the interactive API explorer linked from the TED API docs).
-- [ ] Exact query syntax and field codes for: notice type, publication date, buyer country, buyer name, winner, award value, currency, CPV, number of tenders received, SME flag.
-- [ ] A real example of a contract award notice in eForms XML, to map fields.
-- [ ] Typical monthly volume for the chosen countries (to confirm the slice stays small).
+- Endpoint `POST https://api.ted.europa.eu/v3/notices/search` works without a key.
+- Query that works: `buyer-country=DEU AND notice-type=can-standard AND publication-date>=20250101 AND publication-date<=20250131`. Countries use ISO alpha-3 codes (DEU, FRA, AUT).
+- `can-standard` returns contract award notices.
+- January 2025 volume: DEU 4,812, FRA 3,964, AUT 567 (9,343 in total).
+- Responses are one record per notice. Lot-level fields come back as flat lists, often with repeated values. Names such as `buyer-name` are keyed by language (`{"deu": ["..."]}`). Dates carry a timezone suffix (`2025-01-02+01:00`).
+- Very low values exist (one notice had `total-value` 0.1), so value tests are needed.
+
+## Fields we request
+
+From the [official TED field list](https://docs.ted.europa.eu/ODS/latest/reuse/field-list.html). The first group is confirmed by the real query. The second group is taken from the field list only and is untested.
+
+| Meaning | Field | Status |
+|---|---|---|
+| Notice id, dates, type, procedure | `publication-number`, `publication-date`, `notice-type`, `procedure-identifier` | Confirmed |
+| Buyer, CPV, winner, total value | `buyer-name`, `buyer-country`, `classification-cpv`, `winner-name`, `total-value`, `total-value-cur` | Confirmed |
+| Number of tenders received (lot level) | `received-submissions-type-val` (code in `received-submissions-type-code`) | Untested |
+| Winner SME status | `winner-size` | Untested |
+| Winner id, buyer id | `winner-identifier`, `buyer-identifier` | Untested |
+| Tender value per lot | `tender-value`, `tender-value-cur` | Untested |
+| Lot ids | `identifier-lot`, `result-lot-identifier` | Untested |
+| Dispatch and award dates | `dispatch-date`, `contract-conclusion-date` | Untested |
+| Procedure type, contract nature | `procedure-type`, `contract-nature` | Untested |
+
+## Open items
+
+- [ ] Run the first real load and confirm the untested fields are accepted and filled.
+- [ ] Rate limits are still not documented. The loader pauses between requests and retries on 429 and 5xx responses.
+- [ ] Check how often `received-submissions-type-val` and `winner-size` are empty, since that decides whether the bids and SME questions can be answered.
+- [ ] Check whether the lot-level lists ever line up with each other (see the decision log).
 
 ## Chosen slice
 
