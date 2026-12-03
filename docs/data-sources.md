@@ -81,12 +81,15 @@ From the [official TED field list](https://docs.ted.europa.eu/ODS/latest/reuse/f
   - `t-verif-inad`, `t-verif-inad-low`, `t-no-verif`: inadmissible or not yet verified tenders
   - `part-req`: requests to participate
 - Many notices report only some codes. In the first sample, one notice had only `t-esubm` and no `tenders` count. "Number of bids" must therefore be defined per code, for example only rows with code `tenders`, and coverage reported.
-- In the five sample rows, the code list and the count list had the same length and looked position-paired. Not yet verified across all rows.
+- Tender counts and their type codes do not always line up. 569 of 97,502 notices (about 0.6%) have lists of different length. Most have counts but no codes at all, and the rest have one more count than codes. Counts are only paired with codes when the lengths match. Even then, position pairing is plausible but not yet checked against the notice XML.
+- Negative total values: 173 notices carry exactly -1 (TED's placeholder for unpublished values) and 4 carry large negative numbers that look like sign mistakes.
+- Joint purchases: 82 notices list a first buyer country outside Germany, France and Austria, some with up to 39 countries listed. A joint purchase is a notice that lists more than one distinct buyer country.
 - The size codes (`t-sme`, `t-micro` and so on) allow an "SME share of tenders received" measure. It complements the winner-based measure from `winner-size`.
 
 ## Open items
 
-- [ ] Verify that `received-submissions-type-code` and `received-submissions-type-val` always have the same length (needed before pairing them in dbt).
+- [ ] Check position pairing against the XML of a few notices whose lists have the same length and several different type codes.
+- [ ] Measure how many notices have a usable `tenders` count (aligned lists and a whole number).
 - [ ] Compare fill rates of `result-value-notice` and `result-value-lot` against `total-value`, then choose the main value measure.
 - [ ] Rate limits are still not documented. The loader pauses between requests and retries on 429 and 5xx responses. The full-year run finished without errors.
 - [ ] Check whether the other lot-level lists (winner, tender value) ever line up with each other (see the decision log).

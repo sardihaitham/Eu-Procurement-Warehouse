@@ -23,7 +23,9 @@ unpacked as (
         {{ jsonb_as_array("payload -> 'buyer-country'") }} as buyer_country_list,
         {{ jsonb_lang_array("payload -> 'buyer-name'") }}  as buyer_name_list,
         {{ jsonb_lang_array("payload -> 'winner-name'") }} as winner_name_list,
-        {{ jsonb_as_array("payload -> 'winner-size'") }}   as winner_size_list
+        {{ jsonb_as_array("payload -> 'winner-size'") }}   as winner_size_list,
+        jsonb_array_length({{ jsonb_as_array("payload -> 'received-submissions-type-code'") }}) as submission_code_count,
+        jsonb_array_length({{ jsonb_as_array("payload -> 'received-submissions-type-val'") }})  as submission_value_count
     from source
 
 ),
@@ -60,6 +62,9 @@ parsed as (
         {{ jsonb_number("payload -> 'total-value'") }}         as total_value_raw,
         jsonb_typeof(payload -> 'total-value')                 as total_value_json_type,
         {{ jsonb_first_text("payload -> 'total-value-cur'") }} as total_value_currency,
+
+        submission_code_count,
+        submission_value_count,
 
         ingested_at
     from unpacked
@@ -102,6 +107,14 @@ final as (
         total_value_raw,
         total_value_json_type,
         total_value_currency,
+        -- Can the tender counts be tied to their type codes? Only 'aligned' notices can.
+        case
+            when submission_code_count = 0 and submission_value_count = 0 then 'none'
+            when submission_code_count = 0 then 'counts_without_codes'
+            when submission_value_count = 0 then 'codes_without_counts'
+            when submission_code_count = submission_value_count then 'aligned'
+            else 'length_mismatch'
+        end as submission_lists_status,
         ingested_at
     from parsed
 

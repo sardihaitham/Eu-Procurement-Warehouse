@@ -49,6 +49,13 @@ models:
         description: JSON type of the raw value (number, array, string, null). Lets us see why total_value is NULL.
       - name: total_value_currency
         description: Currency of total_value.
+      - name: submission_lists_status
+        description: >
+          Whether tender counts can be tied to their type codes. aligned = both lists have
+          the same length, so counts can be paired with codes. counts_without_codes,
+          codes_without_counts and length_mismatch = they cannot. none = no counts reported.
+        data_tests:
+          - not_null
 
   - name: stg_ted__notice_cpv
     description: One row per notice and CPV code. Used later for the sector dimension.
@@ -79,5 +86,9 @@ models:
         description: What was counted. Codes come from TED's received-submission-type code list.
         data_tests:
           - not_null
+      - name: lists_match
+        description: True if the notice has the same number of type codes and counts. Counts are only trusted when this is true.
+        data_tests:
+          - not_null
       - name: submission_count
-        description: The count. NULL if TED gave no whole number.
+        description: The count. NULL if lists_match is false or TED gave no whole number.

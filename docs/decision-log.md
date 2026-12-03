@@ -58,7 +58,7 @@ Short, dated entries. Write one whenever you choose between real alternatives.
 - **Rule: nothing is guessed.** A value that cannot be read becomes NULL, and `total_value_json_type` records what the raw JSON actually was, so a NULL can be explained.
 - **Rule: missing is not false.** `has_sme_winner` and `has_large_winner` are NULL when TED gave no winner size, not false. Analysts must compute SME share only over notices with size information.
 - **Buyer country:** see "First dbt build" below. `buyer_country` is the single listed country, or `MULTI` for joint purchases.
-- **Assumption (unverified):** type codes and tender counts are paired by position. A test warns if the two lists ever differ in length.
+- **Tender counts:** type codes and counts are paired by position, but only when both lists have the same length. See "First dbt build" below.
 - **Definition:** "Number of bids" is the count with type code `tenders`. Many notices report other codes only, so coverage must be stated wherever the measure is used.
 - **Personal data:** Staging keeps only a count of distinct winner names, not the names. A winner can be a natural person in rare cases ([TED legal notice](https://ted.europa.eu/legal-notice)), so names will only enter the marts after a deliberate decision.
 - **dbt connection:** `dbt/profiles.yml` is committed and reads credentials from environment variables, so it holds no secrets and CI can use it later. `scripts/load-env.ps1` fills the variables from `.env`.
@@ -74,6 +74,10 @@ The first `dbt build` ran 3 models and 22 tests: 18 passed, 3 warned, 1 failed. 
 - **Negative total values (177 notices, test failed).** TED documents -1 as the placeholder for unpublished values.
   - **Decision:** A negative `total_value` becomes NULL (unknown). The original number stays in `total_value_raw`.
   - **Why:** A contract value cannot be negative, and summing -1 placeholders would distort spend. Nothing is lost, because the raw value is kept.
-  - **Status:** The placeholder explanation is not yet confirmed against the actual negative values.
-- **Type codes and counts of different length (569 notices, warning).** Pairing the two lists by position is not safe for these notices. Open: decide how to treat them once the length patterns are known.
-- **Unreadable tender counts (2,323 counts, warning).** Open: find out which type codes these belong to.
+  - **Confirmed:** 173 of the 177 negative values are exactly -1. The other 4 are large negatives (about -0.6 to -3.2 million) that look like sign mistakes in the source. They are not corrected, only set to unknown, because guessing the sign would invent data.
+- **Type codes and counts of different length (569 notices, warning).** The diagnostic showed two cases. Most are notices with counts but no type codes at all (for example 169 with a single count). The rest have one count more than codes (for example 9 codes against 10 counts), so it is impossible to tell which code each count belongs to.
+  - **Decision:** Counts are paired with codes only when both lists have the same length. Otherwise the count stays NULL and `lists_match` is false. Every notice gets a `submission_lists_status` (aligned, counts_without_codes, codes_without_counts, length_mismatch, none), so the gap is visible instead of hidden.
+  - **Why:** A wrong pairing would put a count under the wrong code and silently distort the bids measure. A missing value is safer than a mislabeled one.
+  - **Consequence:** "Number of bids" (type code `tenders`) has lower coverage than the 93% of notices that have any count. The real coverage has to be measured and stated in the README.
+  - **Still unproven:** Even when the lengths match, position pairing is plausible but not verified. Check a few notices against the notice XML on TED.
+- **Unreadable tender counts (2,323 counts, warning).** Most belong to notices with mismatched lists (1,851 of them under `t-esubm`). With the new rule, those are NULL by design. The warning now only fires for matching lists, where a count is still unreadable (for example a placeholder).

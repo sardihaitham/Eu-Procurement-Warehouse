@@ -1,11 +1,15 @@
--- One row per reported tender count: notice, position in the list, type code and count.
+-- One row per reported tender type code: notice, position in the list, type code and count.
 --
 -- TED sends two parallel lists per notice: the type of each count
--- (tenders, t-esubm, t-sme, ...) and the count itself. We pair them by position.
--- tests/assert_submission_lists_same_length.sql warns if that assumption breaks.
+-- (tenders, t-esubm, t-sme, ...) and the count itself. We pair them by position,
+-- but ONLY when both lists have the same length. For the others there is no way to
+-- tell which count belongs to which code, so the count stays NULL and lists_match is false.
 --
--- A count only means something together with its code. "Number of bids" is the
--- count where submission_type_code = 'tenders', and many notices do not report it.
+-- Notices that have counts but no codes at all produce no rows here. They are
+-- visible in stg_ted__notices.submission_lists_status ('counts_without_codes').
+--
+-- "Number of bids" is the count where submission_type_code = 'tenders' and lists_match.
+-- Many notices do not report it.
 
 with source as (
 
@@ -17,25 +21,37 @@ with source as (
 
 ),
 
+lengths as (
+
+    select
+        publication_number,
+        code_list,
+        val_list,
+        jsonb_array_length(code_list) = jsonb_array_length(val_list) as lists_match
+    from source
+
+),
+
 codes as (
 
     select
-        source.publication_number,
+        lengths.publication_number,
+        lengths.lists_match,
         c.list_position::int as list_position,
         c.code
-    from source
-    cross join lateral jsonb_array_elements_text(source.code_list) with ordinality as c(code, list_position)
+    from lengths
+    cross join lateral jsonb_array_elements_text(lengths.code_list) with ordinality as c(code, list_position)
 
 ),
 
 vals as (
 
     select
-        source.publication_number,
+        lengths.publication_number,
         v.list_position::int as list_position,
         v.val
-    from source
-    cross join lateral jsonb_array_elements_text(source.val_list) with ordinality as v(val, list_position)
+    from lengths
+    cross join lateral jsonb_array_elements_text(lengths.val_list) with ordinality as v(val, list_position)
 
 )
 
@@ -43,8 +59,11 @@ select
     codes.publication_number,
     codes.list_position,
     codes.code as submission_type_code,
-    -- Only whole numbers count. Placeholders such as -1 become NULL.
-    case when vals.val ~ '^[0-9]+$' then vals.val::int end as submission_count
+    codes.lists_match,
+    -- Only trusted when the lists match. Only whole numbers count: placeholders such as -1 become NULL.
+    case
+        when codes.lists_match and vals.val ~ '^[0-9]+$' then vals.val::int
+    end as submission_count
 from codes
 left join vals
     on vals.publication_number = codes.publication_number
