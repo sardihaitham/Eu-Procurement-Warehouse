@@ -1,0 +1,83 @@
+version: 2
+
+models:
+  - name: stg_ted__notices
+    description: One row per award notice with the main attributes unpacked from the raw JSON.
+    columns:
+      - name: publication_number
+        description: TED publication number. Unique per notice.
+        data_tests:
+          - unique
+          - not_null
+      - name: publication_date
+        description: Publication date, with the timezone suffix removed.
+        data_tests:
+          - not_null
+      - name: notice_type
+        description: TED notice type. Always can-standard (contract award notice) in this project.
+        data_tests:
+          - not_null
+      - name: buyer_name
+        description: Buyer name, English version if TED provides one, otherwise the first language listed.
+      - name: buyer_country
+        description: >
+          The buyer country (ISO alpha-3) if the notice lists exactly one, otherwise MULTI
+          for joint purchases. Use this for country analysis and report MULTI separately.
+        data_tests:
+          - not_null
+      - name: buyer_countries
+        description: All distinct buyer countries, sorted.
+      - name: first_buyer_country_listed
+        description: The first country TED lists, kept for reference. Not reliable as the buyer country for joint purchases.
+      - name: has_multiple_buyer_countries
+        description: True for notices that list buyers from more than one country.
+      - name: distinct_winner_count
+        description: Number of distinct winner names. TED repeats names once per lot.
+      - name: winner_sizes
+        description: Distinct size classes of the winners (micro, small, medium, large). NULL if not reported.
+      - name: has_sme_winner
+        description: True if at least one winner is micro, small or medium. NULL if no size was reported.
+      - name: has_large_winner
+        description: True if at least one winner is large. NULL if no size was reported.
+      - name: total_value
+        description: >
+          Total value as TED reports it. NULL if missing, not a number, or negative
+          (TED uses -1 for unpublished values). Not available for about a quarter of notices.
+      - name: total_value_raw
+        description: The value before the negative-value rule, so nothing is lost. NULL if the JSON value is not a number.
+      - name: total_value_json_type
+        description: JSON type of the raw value (number, array, string, null). Lets us see why total_value is NULL.
+      - name: total_value_currency
+        description: Currency of total_value.
+
+  - name: stg_ted__notice_cpv
+    description: One row per notice and CPV code. Used later for the sector dimension.
+    columns:
+      - name: publication_number
+        data_tests:
+          - not_null
+      - name: cpv_code
+        description: Eight-digit CPV code.
+        data_tests:
+          - not_null
+      - name: cpv_division
+        description: First two digits of the CPV code (broad sector).
+      - name: cpv_group
+        description: First three digits of the CPV code.
+
+  - name: stg_ted__notice_submissions
+    description: >
+      One row per reported tender count. A count only has meaning together with
+      its type code, for example tenders (all tenders) or t-sme (tenders from SMEs).
+    columns:
+      - name: publication_number
+        data_tests:
+          - not_null
+      - name: list_position
+        description: Position of the count in TED's lists. Used to pair type code and count.
+      - name: submission_type_code
+        description: What was counted. Codes come from TED's received-submission-type code list.
+        data_tests:
+          - not_null
+      - name: submission_count
+        description: The count. NULL if TED gave no whole number.

@@ -1,0 +1,110 @@
+-- One row per award notice, with the main attributes unpacked from the raw JSON.
+--
+-- Lot-level lists (winner values, tender values) are deliberately not paired up
+-- here: the API flattens them and we cannot trust that they line up
+-- (see docs/decision-log.md, "Source granularity").
+
+with source as (
+
+    select
+        publication_number,
+        payload,
+        ingested_at
+    from {{ source('raw', 'ted_award_notices') }}
+
+),
+
+unpacked as (
+
+    select
+        publication_number,
+        payload,
+        ingested_at,
+        {{ jsonb_as_array("payload -> 'buyer-country'") }} as buyer_country_list,
+        {{ jsonb_lang_array("payload -> 'buyer-name'") }}  as buyer_name_list,
+        {{ jsonb_lang_array("payload -> 'winner-name'") }} as winner_name_list,
+        {{ jsonb_as_array("payload -> 'winner-size'") }}   as winner_size_list
+    from source
+
+),
+
+parsed as (
+
+    select
+        publication_number,
+        left(payload ->> 'publication-date', 10)::date as publication_date,
+        payload ->> 'notice-type'                      as notice_type,
+        payload ->> 'procedure-identifier'             as procedure_identifier,
+        {{ jsonb_first_text("payload -> 'procedure-type'") }}  as procedure_type,
+        {{ jsonb_first_text("payload -> 'contract-nature'") }} as contract_nature,
+
+        -- Buyer. Joint purchases list several countries; final turns that into 'MULTI'.
+        buyer_name_list ->> 0    as buyer_name,
+        buyer_country_list ->> 0 as first_buyer_country_listed,
+        (
+            select array_agg(distinct c order by c)
+            from jsonb_array_elements_text(buyer_country_list) as t(c)
+        ) as buyer_countries,
+
+        -- Winners. Names repeat once per lot, so count distinct names only.
+        (
+            select count(distinct w)
+            from jsonb_array_elements_text(winner_name_list) as t(w)
+        ) as distinct_winner_count,
+        (
+            select array_agg(distinct s order by s)
+            from jsonb_array_elements_text(winner_size_list) as t(s)
+        ) as winner_sizes,
+
+        -- Value. NULL unless the JSON value is a real number.
+        {{ jsonb_number("payload -> 'total-value'") }}         as total_value_raw,
+        jsonb_typeof(payload -> 'total-value')                 as total_value_json_type,
+        {{ jsonb_first_text("payload -> 'total-value-cur'") }} as total_value_currency,
+
+        ingested_at
+    from unpacked
+
+),
+
+final as (
+
+    select
+        publication_number,
+        publication_date,
+        notice_type,
+        procedure_identifier,
+        procedure_type,
+        contract_nature,
+        buyer_name,
+        -- One country if the notice lists exactly one. Joint purchases become 'MULTI'
+        -- so that a Europe-wide contract is never counted as one country's spending.
+        case
+            when cardinality(buyer_countries) = 1 then buyer_countries[1]
+            when cardinality(buyer_countries) > 1 then 'MULTI'
+        end as buyer_country,
+        buyer_countries,
+        first_buyer_country_listed,
+        coalesce(cardinality(buyer_countries), 0) > 1 as has_multiple_buyer_countries,
+        distinct_winner_count,
+        winner_sizes,
+        -- NULL means "TED gave no size information", not "no SME won".
+        case
+            when winner_sizes is null then null
+            else winner_sizes && array['micro', 'small', 'medium']
+        end as has_sme_winner,
+        case
+            when winner_sizes is null then null
+            else winner_sizes && array['large']
+        end as has_large_winner,
+        -- A contract value cannot be negative. TED documents -1 as the placeholder for
+        -- unpublished values, so negatives become unknown. The original stays in total_value_raw.
+        case when total_value_raw >= 0 then total_value_raw end as total_value,
+        total_value_raw,
+        total_value_json_type,
+        total_value_currency,
+        ingested_at
+    from parsed
+
+)
+
+select * from final

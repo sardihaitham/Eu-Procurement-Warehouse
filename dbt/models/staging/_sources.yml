@@ -1,0 +1,22 @@
+version: 2
+
+sources:
+  - name: raw
+    description: Untouched data loaded by ingestion/load_raw.py.
+    schema: raw
+    tables:
+      - name: ted_award_notices
+        description: >
+          One row per TED contract award notice (type can-standard) for buyers in
+          Germany, France and Austria, publication year 2025. The payload column
+          holds the API record exactly as returned.
+        columns:
+          - name: publication_number
+            description: TED publication number, for example 4-2025.
+            data_tests:
+              - unique
+              - not_null
+          - name: payload
+            description: The notice as JSON.
+            data_tests:
+              - not_null
