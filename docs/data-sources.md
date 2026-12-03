@@ -81,7 +81,8 @@ From the [official TED field list](https://docs.ted.europa.eu/ODS/latest/reuse/f
   - `t-verif-inad`, `t-verif-inad-low`, `t-no-verif`: inadmissible or not yet verified tenders
   - `part-req`: requests to participate
 - Many notices report only some codes. In the first sample, one notice had only `t-esubm` and no `tenders` count. "Number of bids" must therefore be defined per code, for example only rows with code `tenders`, and coverage reported.
-- Tender counts and their type codes do not always line up. 569 of 97,502 notices (about 0.6%) have lists of different length. Most have counts but no codes at all, and the rest have one more count than codes. Counts are only paired with codes when the lengths match. Even then, position pairing is plausible but not yet checked against the notice XML.
+- Tender counts and their type codes do not always line up. 569 of 97,502 notices (about 0.6%) cannot be paired: 564 have counts but no codes at all, and 5 have one more count than codes. Another 2,858 notices report no counts. Counts are only paired with codes when the lengths match. Even then, position pairing is plausible but not yet checked against the notice XML.
+- Tender counts arrive as text. Some whole numbers carry a decimal point (`3.0`), and `-1` appears 5,167 times as a placeholder for unpublished counts.
 - Negative total values: 173 notices carry exactly -1 (TED's placeholder for unpublished values) and 4 carry large negative numbers that look like sign mistakes.
 - Joint purchases: 82 notices list a first buyer country outside Germany, France and Austria, some with up to 39 countries listed. A joint purchase is a notice that lists more than one distinct buyer country.
 - The size codes (`t-sme`, `t-micro` and so on) allow an "SME share of tenders received" measure. It complements the winner-based measure from `winner-size`.

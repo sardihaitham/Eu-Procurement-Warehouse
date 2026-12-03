@@ -90,5 +90,7 @@ models:
         description: True if the notice has the same number of type codes and counts. Counts are only trusted when this is true.
         data_tests:
           - not_null
+      - name: submission_count_raw
+        description: The count exactly as TED sent it (text), kept so nothing is lost. -1 is TED's placeholder for unpublished values.
       - name: submission_count
-        description: The count. NULL if lists_match is false or TED gave no whole number.
+        description: The count as a whole number. NULL if lists_match is false, or if TED sent a placeholder such as -1 or something that is not a whole number.

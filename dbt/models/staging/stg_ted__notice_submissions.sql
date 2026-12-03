@@ -60,9 +60,11 @@ select
     codes.list_position,
     codes.code as submission_type_code,
     codes.lists_match,
-    -- Only trusted when the lists match. Only whole numbers count: placeholders such as -1 become NULL.
+    vals.val as submission_count_raw,
+    -- Only trusted when the lists match. TED writes some whole numbers with a decimal
+    -- point ("3.0"), which are fine. Anything else, such as the -1 placeholder, becomes NULL.
     case
-        when codes.lists_match and vals.val ~ '^[0-9]+$' then vals.val::int
+        when codes.lists_match and vals.val ~ '^[0-9]+(\.0+)?$' then (vals.val::numeric)::bigint
     end as submission_count
 from codes
 left join vals
