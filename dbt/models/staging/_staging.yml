@@ -34,9 +34,9 @@ models:
       - name: distinct_winner_count
         description: Number of distinct winner names. TED repeats names once per lot.
       - name: winner_sizes
-        description: Distinct size classes of the winners (micro, small, medium, large). NULL if not reported.
+        description: Distinct size classes of the winners (micro, small, medium, sme, large). sme is TED's combined code for micro, small or medium. NULL if not reported.
       - name: has_sme_winner
-        description: True if at least one winner is micro, small or medium. NULL if no size was reported.
+        description: True if at least one winner is micro, small, medium or sme (TED's combined code). NULL if no size was reported.
       - name: has_large_winner
         description: True if at least one winner is large. NULL if no size was reported.
       - name: total_value

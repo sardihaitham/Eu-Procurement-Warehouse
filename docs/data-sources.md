@@ -87,6 +87,7 @@ From the [official TED field list](https://docs.ted.europa.eu/ODS/latest/reuse/f
 - Negative total values: 173 notices carry exactly -1 (TED's placeholder for unpublished values) and 4 carry large negative numbers that look like sign mistakes.
 - Joint purchases: 82 notices list a first buyer country outside Germany, France and Austria, some with up to 39 countries listed. A joint purchase is a notice that lists more than one distinct buyer country.
 - The size codes (`t-sme`, `t-micro` and so on) allow an "SME share of tenders received" measure. It complements the winner-based measure from `winner-size`.
+- Winner size has five codes: large, medium, small, micro and `sme`, the combined code for micro, small or medium ([code list](https://docs.ted.europa.eu/eforms/latest/reference/code-lists/economic-operator-size.html)). Winner size is filled for 91% of German notices, 71% of French and 23% of Austrian ones, so SME shares by country rest on very different coverage.
 
 ## Open items
 

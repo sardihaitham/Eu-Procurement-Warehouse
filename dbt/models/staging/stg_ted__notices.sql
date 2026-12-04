@@ -118,7 +118,8 @@ final as (
         -- NULL means "TED gave no size information", not "no SME won".
         case
             when winner_sizes is null then null
-            else winner_sizes && array['micro', 'small', 'medium']
+            -- 'sme' is TED's combined code for micro, small or medium (economic-operator-size code list).
+            else winner_sizes && array['micro', 'small', 'medium', 'sme']
         end as has_sme_winner,
         case
             when winner_sizes is null then null

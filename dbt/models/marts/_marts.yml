@@ -101,6 +101,9 @@ models:
         data_tests: [not_null]
       - name: tender_count
         data_tests: [not_null]
+      - name: is_placeholder_like_count
+        description: True when the count is exactly 999, which looks like a placeholder. Leave these out of averages and shares.
+        data_tests: [not_null]
 
   - name: bridge_notice_cpv
     description: One row per notice and CPV division. Use it to count notices per sector.
