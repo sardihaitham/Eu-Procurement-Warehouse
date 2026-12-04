@@ -142,3 +142,12 @@ The first `dbt build` ran 3 models and 22 tests: 18 passed, 3 warned, 1 failed. 
 - **Verified on the user's machine (2026-12-04).** The image builds, `dbt debug` connects to the database, the loader's Austria January test printed `[OK]` (567 of 567), and the full `dbt build` inside the container finished with PASS=79, WARN=1, ERROR=0, the same as the local run.
 - **git added to the image.** `dbt debug` reported `git [ERROR]` because the slim Python image has no git. The project uses no git-based dbt packages, so the build was never affected, but `dbt debug` should end green for a clean check in CI.
 - **Known limit:** on Linux the containers create `dbt/target` as root, which can need a `chown` afterwards. Docker Desktop on Windows is not affected.
+
+## 2026-12-04: Continuous integration with GitHub Actions
+
+- **Decision:** One workflow (`.github/workflows/ci.yml`) runs on every push to `main`, every pull request, and by hand. On a clean runner it starts Postgres, builds the image, runs `dbt debug`, loads a one-month sample (January 2025, Germany, France, Austria) from the live TED API, runs `dbt build`, and removes the containers.
+- **Why the same Docker Compose setup as local:** CI then tests the commands in the README. A workflow with its own setup could pass while the README instructions are broken.
+- **Why one month, loaded live:** a full year takes about 10 minutes to load, which is too slow for every push. A live load also checks that the API and the loader still work. The cost is that a TED outage can fail a run for reasons unrelated to the code.
+- **Why the credentials are written in the file:** the database exists only during the run and is deleted afterwards, so there is nothing to protect.
+- **Result:** the first run passed in 3 minutes 37 seconds (commit 0abf0e2). The tests tuned on the full year also hold on a one-month sample.
+- **Not covered:** the CI sample has no row-count or value checks against the full-year results. It proves the pipeline builds and its tests pass, not that the figures are the same as in the full run.

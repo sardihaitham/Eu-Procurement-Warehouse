@@ -1,8 +1,10 @@
 # EU Procurement Intelligence Warehouse
 
+[![CI](https://github.com/sardihaitham/eu-procurement-warehouse/actions/workflows/ci.yml/badge.svg)](https://github.com/sardihaitham/eu-procurement-warehouse/actions/workflows/ci.yml)
+
 An end-to-end ELT pipeline and dimensional warehouse built on public EU procurement data from [TED (Tenders Electronic Daily)](https://ted.europa.eu): contract award notices published in 2025 by buyers in Germany, France and Austria (97,451 distinct notices).
 
-**Status:** extract, load, staging, dimensional model, tests, analysis and containers are working. CI is still to come (see the [roadmap](#roadmap)).
+**Status:** extract, load, staging, dimensional model, tests, analysis and containers and CI are working (see the [roadmap](#roadmap)).
 
 ## What it answers
 
@@ -138,7 +140,7 @@ scripts/     Helper scripts (PowerShell env loader, data checks)
 - [x] Phase 3: Dimensional modeling
 - [x] Phase 4: Testing, analysis and findings
 - [x] Phase 5: Containerize ingestion and dbt with Docker Compose (the full dbt build passes inside the container)
-- [ ] Phase 6: CI with GitHub Actions
+- [x] Phase 6: CI with GitHub Actions (every push builds the warehouse from scratch on a one-month sample and runs all tests)
 - [ ] Phase 7: Polish and release
 
 ## Known limits
