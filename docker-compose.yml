@@ -1,3 +1,29 @@
+# Postgres starts with `docker compose up -d`.
+# The two tools below are one-off jobs that only run when you ask for them:
+#   docker compose run --rm ingest     load 2025 award notices into the raw schema
+#   docker compose run --rm dbt        seeds, models and tests (dbt build)
+#   docker compose run --rm dbt dbt test    any other dbt command works the same way
+
+x-app: &app
+  build:
+    context: .
+    dockerfile: docker/app/Dockerfile
+  image: eu-procurement-app
+  profiles: ["tools"]          # not started by a plain `docker compose up`
+  working_dir: /app
+  volumes:
+    - .:/app
+  environment:
+    # Inside the compose network the database is reachable by its service name and its internal port.
+    POSTGRES_HOST: postgres
+    POSTGRES_PORT: "5432"
+    POSTGRES_USER: ${POSTGRES_USER}
+    POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    POSTGRES_DB: ${POSTGRES_DB}
+  depends_on:
+    postgres:
+      condition: service_healthy
+
 services:
   postgres:
     image: postgres:16
@@ -16,6 +42,15 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+
+  ingest:
+    <<: *app
+    command: python ingestion/load_raw.py
+
+  dbt:
+    <<: *app
+    working_dir: /app/dbt
+    command: dbt build
 
 volumes:
   pgdata:

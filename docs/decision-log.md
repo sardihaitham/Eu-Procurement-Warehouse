@@ -130,3 +130,14 @@ The first `dbt build` ran 3 models and 22 tests: 18 passed, 3 warned, 1 failed. 
 - **Result.** In both notices the API returns the counts in XML document order, lot by lot, and the code at each position matches the count at the same position. The position-pairing rule is confirmed on these two notices. TED's XML was downloaded by hand, because the site blocks automated access.
 - **What it does not show.** It is two notices. A notice with more lots, or one where TED drops a lot's entries, could still differ. The rule that pairs only when both lists have the same length stays.
 - **Side findings.** A lot with no tender received shows a count of 0, so zero counts are in the bid statistics (not yet measured). The same notice has no total value, but the winning tender of 309,000 euros is in the XML, so lot-level values could recover some of the 20% of notices without a value.
+
+## 2026-12-04: Containerizing ingestion and dbt
+
+- **Decision:** One Python 3.13 image (`docker/app/Dockerfile`) serves two on-demand compose services: `ingest` (the loader) and `dbt` (`dbt build` by default). Postgres stays the only service that `docker compose up` starts. The jobs run with `docker compose run --rm ingest` and `docker compose run --rm dbt`, and wait until Postgres reports healthy.
+- **Why one image:** both tools need the same pinned dependencies, so there is one thing to build and keep current.
+- **Why the project is mounted, not copied, into the container:** edits to SQL or Python take effect without rebuilding the image, and `dbt/target` and the logs stay on the host. The cost is that the image alone is not a deployable artifact. For this portfolio project, a reproducible dev environment matters more than that.
+- **Why `profiles: ["tools"]`:** a plain `docker compose up -d` should not start a ten-minute load by accident.
+- **Dependencies pinned** in `requirements.txt` (requests 2.34.2, psycopg 3.3.9, python-dotenv 1.2.4, dbt-core 1.12.8, dbt-postgres 1.11.0), the versions that passed the full build, so a rebuild next year gives the same behavior.
+- **Secrets:** `.env` is excluded from the image by `.dockerignore`. Credentials reach the containers as environment variables at run time.
+- **Not tested where I wrote it:** the sandbox has no network access to build the image. The compose file passes `docker compose config`. The build and the runs are checked on your machine.
+- **Known limit:** on Linux the containers create `dbt/target` as root, which can need a `chown` afterwards. Docker Desktop on Windows is not affected.
