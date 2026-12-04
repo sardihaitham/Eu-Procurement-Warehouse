@@ -75,7 +75,17 @@ models:
       - name: contract_nature_key
         data_tests: [not_null]
       - name: total_value_eur
-        description: Total value in euros. NULL if unknown, negative in the source, or not (only) in EUR.
+        description: >
+          Total value in euros exactly as reported. NULL if unknown, negative in the source, or not (only) in EUR.
+          Includes placeholder-like values (0, 0.01, 1). For spend figures use total_value_eur_clean.
+      - name: total_value_quality
+        description: >
+          missing (no value), not_eur (other or several currencies), placeholder_like (below the
+          min_plausible_value_eur variable, 100 by default, or exactly 1234), extreme (at or above
+          max_plausible_value_eur, one billion by default) or ok.
+        data_tests: [not_null]
+      - name: total_value_eur_clean
+        description: Value in euros for notices whose total_value_quality is ok. NULL otherwise. Use this for spend.
       - name: is_joint_purchase
         description: True if the notice lists buyers from several countries (buyer_country_key = MULTI).
         data_tests: [not_null]

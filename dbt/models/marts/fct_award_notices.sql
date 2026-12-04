@@ -21,6 +21,26 @@ select
     -- Only summed in euros. A notice that lists other or several currencies gets NULL here.
     case when notices.total_value_currency = 'EUR' then notices.total_value end as total_value_eur,
     notices.total_value_currency,
+    -- Quality of the reported value. About 13% of the notices that have a value report 0, 0.01 or 1,
+    -- which are placeholders, not real prices (see docs/decision-log.md, 2026-12-04).
+    -- 1234 was also seen repeatedly and looks like a dummy entry.
+    -- At the other end, values of one billion euros or more are flagged extreme (for example 33 billion for a
+    -- small school, and 2147483647, the 32-bit integer maximum). Some may be real framework ceilings.
+    -- The reported value stays in total_value_eur. Use total_value_eur_clean for spend.
+    case
+        when notices.total_value is null then 'missing'
+        when notices.total_value_currency is distinct from 'EUR' then 'not_eur'
+        when notices.total_value < {{ var('min_plausible_value_eur') }} or notices.total_value = 1234 then 'placeholder_like'
+        when notices.total_value >= {{ var('max_plausible_value_eur') }} then 'extreme'
+        else 'ok'
+    end as total_value_quality,
+    case
+        when notices.total_value_currency = 'EUR'
+         and notices.total_value >= {{ var('min_plausible_value_eur') }}
+         and notices.total_value <> 1234
+         and notices.total_value < {{ var('max_plausible_value_eur') }}
+        then notices.total_value
+    end as total_value_eur_clean,
     notices.distinct_winner_count,
     notices.has_sme_winner,
     notices.has_large_winner,

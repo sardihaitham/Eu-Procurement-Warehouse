@@ -44,7 +44,9 @@ erDiagram
 |---|---|
 | `publication_number` | Degenerate dimension (the notice's own id) |
 | `publication_date_key`, `buyer_key`, `buyer_country_key`, `cpv_division_key`, `procedure_type_key`, `contract_nature_key` | Keys to the dimensions |
-| `total_value_eur` | Total value, only when every listed currency is EUR and the value is known. Otherwise NULL |
+| `total_value_eur` | Total value as reported, only when every listed currency is EUR and the value is known. Otherwise NULL. Includes placeholder-like values |
+| `total_value_quality` | `missing`, `not_eur`, `placeholder_like` (below 100 euros, or exactly 1234), `extreme` (one billion euros or more) or `ok` |
+| `total_value_eur_clean` | The value for `ok` rows only. Use this for spend figures |
 | `distinct_winner_count` | Number of distinct winner names |
 | `has_sme_winner`, `has_large_winner` | NULL when TED gave no winner size, never false by default |
 | `is_joint_purchase` | True when the notice lists several buyer countries |
@@ -109,6 +111,7 @@ Run on the full 2025 load (97,502 notices).
 
 ## Still open
 
-- [ ] Placeholder-looking values: several notices carry a total value of 1234 or 1, which look like test entries. Count them and decide on a warning test.
+- [x] Placeholder-looking values: measured on the real data, see the decision log (2026-12-04, placeholder values). Flag and clean measure added.
+- [x] 61 notices report a value of one billion euros or more: flagged `extreme` and kept out of the clean measure (decision log, 2026-12-04, extreme values). Revisit the one billion threshold if the README spend figures look wrong.
 - [ ] Numeric comparison of `total-value` and `result-value-notice`.
 - [ ] Buyer key: built as name plus country. Test `buyer-identifier` as an alternative: how many names share one identifier, and the reverse.

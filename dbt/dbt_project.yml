@@ -4,6 +4,13 @@ config-version: 2
 
 profile: eu_procurement
 
+vars:
+  # Values below this many euros are treated as placeholders, not real contract prices.
+  min_plausible_value_eur: 100
+  # Values at or above this many euros are flagged extreme and kept out of the clean spend measure.
+  # A judgement call: 2025 shows a 33 billion euro value for a small school and the 32-bit integer maximum.
+  max_plausible_value_eur: 1000000000
+
 model-paths: ["models"]
 macro-paths: ["macros"]
 test-paths: ["tests"]

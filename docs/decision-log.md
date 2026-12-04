@@ -100,3 +100,17 @@ The first `dbt build` ran 3 models and 22 tests: 18 passed, 3 warned, 1 failed. 
 - **Reference data.** CPV division names come from the official CPV 2008 guide (Annex 1). Procedure and submission type labels come from TED's eForms code lists. Seeds force text columns so the division `03` does not become the number 3.
 - **Tests as SQL, not generic tests.** Foreign-key checks are singular tests in `dbt/tests/`, so they work the same on every dbt version.
 - **Checked here only on synthetic notices,** not on real data. The first real `dbt build` is the real test.
+
+## 2026-12-04: Placeholder values in total value
+
+- **Finding:** The first real `dbt build` passed (PASS=76, WARN=2, ERROR=0). The warning for values of exactly 1 or 1234 fired on 2,777 notices. Looking at the most repeated values showed more: of 77,406 notices with a euro value, 4,521 report 0, 2,828 report 0.01, and 2,766 report 1. In total 10,455 values are below 100 euros, about 13.5% of the notices with a value. They come from many large public buyers (for example universities, health insurers and a federal bank), mostly in Germany, so this looks like a habit in how buyers fill in unknown values, not a few typing errors. I cannot prove that, so the reported values are kept.
+- **Decision:** `fct_award_notices` keeps `total_value_eur` as reported. It adds `total_value_quality` (`missing`, `not_eur`, `placeholder_like`, `ok`) and `total_value_eur_clean`, which is filled only for `ok` rows. A value is `placeholder_like` when it is below 100 euros (the `min_plausible_value_eur` variable in `dbt_project.yml`) or exactly 1234. **Spend figures use `total_value_eur_clean` and state how many notices they cover.**
+- **Why:** Summing or averaging the raw values would silently include about 10,000 non-prices. Dropping them from the table would hide the problem, so the flag keeps both views.
+- **Alternative:** Set the placeholder values to NULL in staging. Simpler, but it loses the information that the buyer did report something.
+- **Changed test:** The noisy warning (it fired on every run) was replaced by `assert_value_quality_flag_consistent`, which checks that the flag and the clean value agree.
+
+## 2026-12-04: Extreme values in total value
+
+- **Finding:** After the quality flag, value quality across the 97,451 notices was: ok 66,941 (68.7%), missing 20,001 (20.5%), placeholder-like 10,465 (10.7%), not in EUR 44. The 61 notices of one billion euros or more add up to about 286 billion euros, almost half of the clean spend of about 591 billion. Several look like errors: 33.3 billion for a small school company (works), 4.2 billion for the commune of Tignes, and 2,147,483,647, which is the largest 32-bit integer. Others look plausible as framework ceilings (Deutsche Bahn 7.1 billion, Caisse des Dépôts 2.4 billion).
+- **Decision:** Values at or above `max_plausible_value_eur` (one billion euros, set in `dbt_project.yml`) are flagged `extreme` and left out of `total_value_eur_clean`. They stay in `total_value_eur`. **Why:** a handful of notices would otherwise decide every spend total and ranking. **This threshold is a judgement call,** not something the data proves, so analyses should say it and can change the variable.
+- **Alternative:** Keep them in and report medians only. Medians are robust, so the analysis queries will use medians and percentiles next to totals anyway.
