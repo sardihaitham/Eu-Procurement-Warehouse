@@ -139,5 +139,6 @@ The first `dbt build` ran 3 models and 22 tests: 18 passed, 3 warned, 1 failed. 
 - **Why `profiles: ["tools"]`:** a plain `docker compose up -d` should not start a ten-minute load by accident.
 - **Dependencies pinned** in `requirements.txt` (requests 2.34.2, psycopg 3.3.9, python-dotenv 1.2.4, dbt-core 1.12.8, dbt-postgres 1.11.0), the versions that passed the full build, so a rebuild next year gives the same behavior.
 - **Secrets:** `.env` is excluded from the image by `.dockerignore`. Credentials reach the containers as environment variables at run time.
-- **Not tested where I wrote it:** the sandbox has no network access to build the image. The compose file passes `docker compose config`. The build and the runs are checked on your machine.
+- **Verified on the user's machine (2026-12-04).** The image builds, `dbt debug` connects to the database, the loader's Austria January test printed `[OK]` (567 of 567), and the full `dbt build` inside the container finished with PASS=79, WARN=1, ERROR=0, the same as the local run.
+- **git added to the image.** `dbt debug` reported `git [ERROR]` because the slim Python image has no git. The project uses no git-based dbt packages, so the build was never affected, but `dbt debug` should end green for a clean check in CI.
 - **Known limit:** on Linux the containers create `dbt/target` as root, which can need a `chown` afterwards. Docker Desktop on Windows is not affected.

@@ -2,7 +2,7 @@
 
 An end-to-end ELT pipeline and dimensional warehouse built on public EU procurement data from [TED (Tenders Electronic Daily)](https://ted.europa.eu): contract award notices published in 2025 by buyers in Germany, France and Austria (97,451 distinct notices).
 
-**Status:** extract, load, staging, dimensional model, tests and analysis are working. Containerized dbt and CI are still to come (see the [roadmap](#roadmap)).
+**Status:** extract, load, staging, dimensional model, tests, analysis and containers are working. CI is still to come (see the [roadmap](#roadmap)).
 
 ## What it answers
 
@@ -21,12 +21,15 @@ The full write-up, with the coverage and limits next to every number, is in [doc
 TED Search API  ->  Python ingestion  ->  Postgres raw (JSON)  ->  dbt staging  ->  dbt marts (star schema)  ->  SQL analysis
                                                   ^                       ^
                                           Docker Compose        dbt tests (data quality)
+
+(Postgres, ingestion and dbt all run as Docker Compose services.)
 ```
 
 | Layer | Tool |
 |---|---|
 | Ingestion | Python 3.13, `requests`, `psycopg` |
 | Warehouse | PostgreSQL 16 (Docker) |
+| Containers | Docker Compose: Postgres, plus on-demand `ingest` and `dbt` jobs in one Python 3.13 image |
 | Transformation | dbt-core 1.12 and dbt-postgres 1.11 |
 | Quality | dbt tests: generic and singular SQL tests, with warn and error severities |
 | CI | GitHub Actions (planned) |
@@ -73,25 +76,19 @@ The source data has real problems, and the model handles them in the open instea
 
 ## Quick start
 
-Needs Docker Desktop, Git and Python 3.13. (dbt does not support the newest Python versions yet, so the exact minor version matters.) These commands are tested on Windows PowerShell.
+You need Docker Desktop and Git. Nothing else is installed on your computer: ingestion and dbt run in containers. These commands are tested on Windows PowerShell.
 
 ```powershell
 git clone https://github.com/sardihaitham/eu-procurement-warehouse.git
 cd eu-procurement-warehouse
 
-copy .env.example .env            # then edit the passwords in .env
-docker compose up -d              # starts Postgres, waits until healthy
-
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
-. .\scripts\load-env.ps1          # loads .env into this PowerShell session
-
-python ingestion\load_raw.py      # loads all of 2025, about 10 minutes
-cd dbt
-dbt build                         # seeds, models and tests
-cd ..
+copy .env.example .env                 # then edit the password in .env
+docker compose up -d postgres          # starts Postgres and waits until it is healthy
+docker compose run --rm ingest         # loads all of 2025, about 10 minutes
+docker compose run --rm dbt            # seeds, models and tests (dbt build), about 2 minutes
 ```
+
+`dbt build` ends with one warning on purpose. It reports two tender counts (`-2` and `0.3`) that are bad in the source data. The model flags them and does not fix them.
 
 Then run the analysis:
 
@@ -99,9 +96,28 @@ Then run the analysis:
 Get-Content analysis\01_readme_questions.sql | docker compose exec -T postgres psql -U warehouse -d procurement
 ```
 
-On Linux or macOS the same steps should work with `set -a; source .env; set +a` in place of the PowerShell script. I have not tested that.
+Other commands work the same way:
 
-`dbt build` ends with a small number of warnings on purpose: they report real source-data problems (for example two tender counts of `-2` and `0.3`) that the model flags and does not fix.
+```powershell
+docker compose run --rm dbt dbt test                                     # tests only
+docker compose run --rm ingest python ingestion/load_raw.py --months 1   # one month only
+```
+
+### Without containers
+
+You can also run the tools directly with Python 3.13 (dbt does not support the newest Python versions yet):
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+. .\scripts\load-env.ps1             # loads .env into this PowerShell session
+python ingestion\load_raw.py
+cd dbt
+dbt build
+```
+
+On Linux or macOS use `set -a; source .env; set +a` in place of the PowerShell script, and note that I have not tested that.
 
 ## Repository layout
 
@@ -109,7 +125,7 @@ On Linux or macOS the same steps should work with `set -a; source .env; set +a` 
 ingestion/   Python extract-and-load code (TED API -> raw JSON in Postgres)
 dbt/         dbt project: staging, marts, seeds, tests
 analysis/    SQL that answers the four questions, plus follow-up checks
-docker/      Postgres init scripts
+docker/      Dockerfile for the Python tools, Postgres init scripts
 docs/        Findings, data model, decision log, data source notes
 scripts/     Helper scripts (PowerShell env loader, data checks)
 ```
@@ -121,7 +137,7 @@ scripts/     Helper scripts (PowerShell env loader, data checks)
 - [x] Phase 2: Staging models in dbt
 - [x] Phase 3: Dimensional modeling
 - [x] Phase 4: Testing, analysis and findings
-- [ ] Phase 5: Containerize ingestion and dbt with Docker Compose
+- [x] Phase 5: Containerize ingestion and dbt with Docker Compose (the full dbt build passes inside the container)
 - [ ] Phase 6: CI with GitHub Actions
 - [ ] Phase 7: Polish and release
 
