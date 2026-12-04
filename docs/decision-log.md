@@ -84,3 +84,11 @@ The first `dbt build` ran 3 models and 22 tests: 18 passed, 3 warned, 1 failed. 
   - **Whole numbers written with a decimal point** (`1.0`, `2.0`, `3.0`, ...). My first parser only accepted digits, so it rejected good counts. **Decision:** accept `3.0` as 3. Anything else with decimals (for example `2.5`) stays unknown.
   - **`-1` (5,167 values across all notices).** Same placeholder as for total values. **Decision:** it becomes NULL, and `submission_count_raw` keeps the original text. The warning ignores `-1` so it only fires for genuine surprises.
   - **Coverage after the fix:** 63,881 of 97,502 notices (65.5%) have a usable `tenders` count (63,772 before the fix, because the decimal bug mostly hit other type codes). About 3,400 notices have no counts or no way to pair them, and about 30,000 aligned notices report only other codes (such as `t-esubm`) or the -1 placeholder. Two counts are genuinely bad source data (`-2` and `0.3`) and stay as warnings.
+
+## 2026-12-04: Findings from the pre-build checks
+
+- **Republished notices.** 51 notice-identifiers appear under two publication numbers. **Decision:** keep the latest publication (latest publication date, higher publication number as tie-break) in the marts. Staging keeps all versions and will flag the latest one. **Why:** TED says republished notices keep the notice id and get a new publication id, so counting both would double-count. In 3 pairs the value changed, so the later version is the more current one.
+- **Value measure.** `total-value` is the only value measure. **Why:** `result-value-notice` never fills a notice that lacks `total-value`, and `result-value-lot` is filled for only 18.8% of notices, so neither adds coverage. About 20% of notices have no value.
+- **Currency.** `total_value_eur` is filled only when every listed currency is EUR. About 40 notices are excluded. Staging must stop reading only the first listed currency.
+- **Contract nature.** Staging must stop reading only the first listed nature. **Decision:** `MIXED` when a notice lists more than one distinct nature (1,252 notices, 1.3%).
+- **Procedure type.** 8 codes plus 996 notices with none (`UNKNOWN`).
