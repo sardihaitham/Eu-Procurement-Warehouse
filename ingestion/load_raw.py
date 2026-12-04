@@ -37,6 +37,7 @@ DEFAULT_YEAR = 2025
 # Lot-level fields (winner-*, tender-value, received-submissions-*) come back as flat lists.
 FIELDS = [
     "publication-number",
+    "notice-identifier",
     "publication-date",
     "dispatch-date",
     "notice-type",
