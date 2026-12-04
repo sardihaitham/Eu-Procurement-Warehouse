@@ -91,7 +91,7 @@ From the [official TED field list](https://docs.ted.europa.eu/ODS/latest/reuse/f
 
 ## Open items
 
-- [ ] Check position pairing against the XML of a few notices whose lists have the same length and several different type codes.
+- [x] Check position pairing against the XML of a few notices whose lists have the same length and several different type codes. Done for 93-2025 (one lot) and 100995-2025 (two lots, five codes in lot 2): the API lists follow the XML document order, lot by lot, and every code matched its count. A spot check of two notices.
 - [ ] Measure how many notices have a usable `tenders` count (aligned lists and a whole number).
 - [ ] Compare fill rates of `result-value-notice` and `result-value-lot` against `total-value`, then choose the main value measure.
 - [ ] Rate limits are still not documented. The loader pauses between requests and retries on 429 and 5xx responses. The full-year run finished without errors.

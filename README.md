@@ -13,7 +13,7 @@ The full write-up, with the coverage and limits next to every number, is in [doc
 | Which countries and buyers award the most? | Germany has the most notices (59,174), but only 54% carry a usable value, against 92% for France. By reported value France is first (182.8 billion EUR), so totals cannot be compared across countries without the coverage. |
 | Which sectors are growing or shrinking? | All notices rose 7.3% from the first half to the second. Energy products rose 83%, spread over many buyers. One year cannot separate a trend from a seasonal pattern. |
 | What share of contracts is won by SMEs? | Among notices that report a winner size, 79% in Germany, 68% in Austria and 54% in France have at least one SME winner. A second measure, SME share of tenders received, gives the same order. |
-| How many bids does a typical tender get? | A median of 3 in Germany and Austria and 2 in France. Negotiated procedures without a call for competition have a median of 1 bid and 76% single-bid tenders. |
+| How many bids does a typical tender get? | A median of 3 in Germany and Austria and 2 in France (lots where no tender was received count as 0). Negotiated procedures without a call for competition have a median of 1 bid and 76% single-bid tenders. |
 
 ## Architecture
 
@@ -129,7 +129,7 @@ scripts/     Helper scripts (PowerShell env loader, data checks)
 
 - One year and three countries. No trends over years.
 - Award notices show what was awarded, not what was paid.
-- Bid counts pair two TED lists by position, a method supported by sanity checks but not yet verified against the notice XML.
+- Bid counts pair two TED lists by position. I checked this against the notice XML of two real notices (one lot, and two lots with different counts) and both matched exactly, but two notices are a spot check, not proof for all 97,451.
 - Buyers are matched by name and country, so the same buyer spelled differently counts as separate buyers.
 - Value and winner-size coverage differ by country. Read the coverage next to every number.
 
