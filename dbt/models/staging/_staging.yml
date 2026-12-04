@@ -48,7 +48,19 @@ models:
       - name: total_value_json_type
         description: JSON type of the raw value (number, array, string, null). Lets us see why total_value is NULL.
       - name: total_value_currency
-        description: Currency of total_value.
+        description: >
+          Currency of total_value if every listed currency is the same, MULTI if the notice
+          lists several currencies (for example EUR and GBP), NULL if none is listed.
+      - name: notice_identifier
+        description: TED notice id. A republished notice keeps it and gets a new publication number.
+        data_tests:
+          - not_null
+      - name: is_latest_version
+        description: True for the current version of a notice (latest publication date, then highest publication number).
+        data_tests:
+          - not_null
+      - name: contract_nature
+        description: works, services or supplies if the notice lists one distinct nature, MIXED if it lists several. NULL if none.
       - name: submission_lists_status
         description: >
           Whether tender counts can be tied to their type codes. aligned = both lists have

@@ -1,6 +1,6 @@
-# Data model (proposed, revised 2026-12-04)
+# Data model (approved and built, 2026-12-04)
 
-Status: **proposed, not built yet.** Written before any marts SQL so the grain and the rules are agreed first. Revised on 2026-12-04 after the pre-build data checks (see "Findings from the pre-build checks").
+Status: **approved on 2026-12-04; marts written, first run on real data pending.** Designed before any marts SQL so the grain and the rules were agreed first, then revised after the pre-build data checks (see "Findings from the pre-build checks").
 
 ## Questions the model must answer
 
@@ -111,4 +111,4 @@ Run on the full 2025 load (97,502 notices).
 
 - [ ] Placeholder-looking values: several notices carry a total value of 1234 or 1, which look like test entries. Count them and decide on a warning test.
 - [ ] Numeric comparison of `total-value` and `result-value-notice`.
-- [ ] Buyer key: name plus country, or `buyer-identifier`.
+- [ ] Buyer key: built as name plus country. Test `buyer-identifier` as an alternative: how many names share one identifier, and the reverse.

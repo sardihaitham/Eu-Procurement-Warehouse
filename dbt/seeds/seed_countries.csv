@@ -1,0 +1,5 @@
+country_key,country_name,is_in_slice
+DEU,Germany,true
+FRA,France,true
+AUT,Austria,true
+MULTI,Multiple countries (joint purchase),false

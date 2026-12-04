@@ -1,0 +1,101 @@
+version: 2
+
+models:
+  - name: dim_date
+    description: One row per calendar day of 2025.
+    columns:
+      - name: date_key
+        description: Integer date such as 20250114.
+        data_tests: [unique, not_null]
+
+  - name: dim_buyer
+    description: >
+      One row per buyer, identified by normalised name plus country. Different spellings
+      of the same buyer stay separate rows (known limit).
+    columns:
+      - name: buyer_key
+        description: MD5 hash of the normalised buyer name and the country.
+        data_tests: [unique, not_null]
+      - name: buyer_name
+        description: The spelling used most often for this buyer key.
+      - name: buyer_country_key
+        description: Buyer country, or MULTI for joint purchases.
+        data_tests: [not_null]
+
+  - name: dim_country
+    description: Buyer countries in the slice, plus MULTI for joint purchases.
+    columns:
+      - name: country_key
+        data_tests: [unique, not_null]
+
+  - name: dim_cpv_division
+    description: CPV divisions (two-digit sectors) with names from the official CPV 2008 list, plus MIXED and UNKNOWN.
+    columns:
+      - name: cpv_division_key
+        data_tests: [unique, not_null]
+
+  - name: dim_procedure_type
+    description: Procedure types from TED's procurement-procedure-type code list, plus UNKNOWN.
+    columns:
+      - name: procedure_type_key
+        data_tests: [unique, not_null]
+
+  - name: dim_contract_nature
+    description: works, services, supplies, plus MIXED and UNKNOWN.
+    columns:
+      - name: contract_nature_key
+        data_tests: [unique, not_null]
+
+  - name: dim_submission_type
+    description: What a tender count counts, from TED's received-submission-type code list.
+    columns:
+      - name: submission_type_key
+        data_tests: [unique, not_null]
+
+  - name: fct_award_notices
+    description: >
+      One row per distinct award notice (latest version only). Value is in euros only and
+      about a fifth of notices have no value, so state coverage wherever it is used.
+    columns:
+      - name: publication_number
+        data_tests: [unique, not_null]
+      - name: notice_identifier
+        description: Unique here, because only the latest version of each notice is kept.
+        data_tests: [unique, not_null]
+      - name: publication_date_key
+        data_tests: [not_null]
+      - name: buyer_key
+        data_tests: [not_null]
+      - name: buyer_country_key
+        data_tests: [not_null]
+      - name: cpv_division_key
+        data_tests: [not_null]
+      - name: procedure_type_key
+        data_tests: [not_null]
+      - name: contract_nature_key
+        data_tests: [not_null]
+      - name: total_value_eur
+        description: Total value in euros. NULL if unknown, negative in the source, or not (only) in EUR.
+      - name: is_joint_purchase
+        description: True if the notice lists buyers from several countries (buyer_country_key = MULTI).
+        data_tests: [not_null]
+
+  - name: fct_tender_counts
+    description: >
+      One row per notice and trusted tender-count entry. Filter on submission_type_key:
+      only tenders counts mean "number of bids".
+    columns:
+      - name: publication_number
+        data_tests: [not_null]
+      - name: submission_type_key
+        data_tests: [not_null]
+      - name: tender_count
+        data_tests: [not_null]
+
+  - name: bridge_notice_cpv
+    description: One row per notice and CPV division. Use it to count notices per sector.
+    columns:
+      - name: publication_number
+        data_tests: [not_null]
+      - name: cpv_division_key
+        data_tests: [not_null]

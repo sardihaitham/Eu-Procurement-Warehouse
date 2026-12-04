@@ -1,0 +1,14 @@
+submission_type_key,submission_type_name,submission_group
+tenders,Tenders,all
+t-esubm,Tenders submitted electronically,channel
+t-sme,Tenders from SMEs,tenderer_size
+t-micro,Tenders from micro enterprises,tenderer_size
+t-small,Tenders from small enterprises,tenderer_size
+t-med,Tenders from medium enterprises,tenderer_size
+t-large,Tenders from large enterprises,tenderer_size
+t-oth-eea,Tenders from organisations registered in an EEA country different from the country of the buyer,tenderer_origin
+t-no-eea,Tenders from organisations from non-EEA countries,tenderer_origin
+t-verif-inad,Tenders verified and inadmissible,verification
+t-verif-inad-low,Tenders verified and inadmissible because of an abnormally low price or cost,verification
+t-no-verif,Tenders for which it has not been verified if they are admissible or inadmissible,verification
+part-req,Requests to participate,participation

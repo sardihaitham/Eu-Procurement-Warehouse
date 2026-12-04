@@ -15,3 +15,29 @@ models:
     staging:
       +materialized: view
       +schema: staging
+    intermediate:
+      +materialized: ephemeral
+    marts:
+      +materialized: table
+      +schema: marts
+
+# Seeds are small reference tables. Codes such as the CPV division "03" must stay text,
+# otherwise dbt would read them as the number 3 and drop the leading zero.
+seeds:
+  eu_procurement:
+    +schema: marts
+    seed_countries:
+      +column_types:
+        country_key: text
+    seed_cpv_divisions:
+      +column_types:
+        cpv_division_key: text
+    seed_procedure_types:
+      +column_types:
+        procedure_type_key: text
+    seed_contract_natures:
+      +column_types:
+        contract_nature_key: text
+    seed_submission_types:
+      +column_types:
+        submission_type_key: text

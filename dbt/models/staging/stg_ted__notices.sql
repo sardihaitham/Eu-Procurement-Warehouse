@@ -24,6 +24,8 @@ unpacked as (
         {{ jsonb_lang_array("payload -> 'buyer-name'") }}  as buyer_name_list,
         {{ jsonb_lang_array("payload -> 'winner-name'") }} as winner_name_list,
         {{ jsonb_as_array("payload -> 'winner-size'") }}   as winner_size_list,
+        {{ jsonb_as_array("payload -> 'contract-nature'") }} as contract_nature_list,
+        {{ jsonb_as_array("payload -> 'total-value-cur'") }} as currency_list,
         jsonb_array_length({{ jsonb_as_array("payload -> 'received-submissions-type-code'") }}) as submission_code_count,
         jsonb_array_length({{ jsonb_as_array("payload -> 'received-submissions-type-val'") }})  as submission_value_count
     from source
@@ -34,11 +36,17 @@ parsed as (
 
     select
         publication_number,
+        {{ jsonb_first_text("payload -> 'notice-identifier'") }} as notice_identifier,
         left(payload ->> 'publication-date', 10)::date as publication_date,
         payload ->> 'notice-type'                      as notice_type,
         payload ->> 'procedure-identifier'             as procedure_identifier,
         {{ jsonb_first_text("payload -> 'procedure-type'") }}  as procedure_type,
-        {{ jsonb_first_text("payload -> 'contract-nature'") }} as contract_nature,
+        -- TED repeats the nature once per lot. Keep the distinct values.
+        (
+            select array_agg(distinct n order by n)
+            from jsonb_array_elements_text(contract_nature_list) as t(n)
+            where n is not null
+        ) as contract_natures,
 
         -- Buyer. Joint purchases list several countries; final turns that into 'MULTI'.
         buyer_name_list ->> 0    as buyer_name,
@@ -61,7 +69,11 @@ parsed as (
         -- Value. NULL unless the JSON value is a real number.
         {{ jsonb_number("payload -> 'total-value'") }}         as total_value_raw,
         jsonb_typeof(payload -> 'total-value')                 as total_value_json_type,
-        {{ jsonb_first_text("payload -> 'total-value-cur'") }} as total_value_currency,
+        (
+            select array_agg(distinct c order by c)
+            from jsonb_array_elements_text(currency_list) as t(c)
+            where c is not null
+        ) as total_value_currencies,
 
         submission_code_count,
         submission_value_count,
@@ -75,11 +87,22 @@ final as (
 
     select
         publication_number,
+        notice_identifier,
+        -- A republished notice keeps its notice_identifier and gets a new publication number.
+        -- Only the latest version is current: latest publication date, then highest number.
+        row_number() over (
+            partition by coalesce(notice_identifier, publication_number)
+            order by publication_date desc, split_part(publication_number, '-', 1)::bigint desc
+        ) = 1 as is_latest_version,
         publication_date,
         notice_type,
         procedure_identifier,
         procedure_type,
-        contract_nature,
+        -- One nature if the notice lists exactly one distinct nature, MIXED if several.
+        case
+            when cardinality(contract_natures) = 1 then contract_natures[1]
+            when cardinality(contract_natures) > 1 then 'MIXED'
+        end as contract_nature,
         buyer_name,
         -- One country if the notice lists exactly one. Joint purchases become 'MULTI'
         -- so that a Europe-wide contract is never counted as one country's spending.
@@ -106,7 +129,11 @@ final as (
         case when total_value_raw >= 0 then total_value_raw end as total_value,
         total_value_raw,
         total_value_json_type,
-        total_value_currency,
+        -- One currency if all listed currencies agree, MULTI if the notice lists several.
+        case
+            when cardinality(total_value_currencies) = 1 then total_value_currencies[1]
+            when cardinality(total_value_currencies) > 1 then 'MULTI'
+        end as total_value_currency,
         -- Can the tender counts be tied to their type codes? Only 'aligned' notices can.
         case
             when submission_code_count = 0 and submission_value_count = 0 then 'none'

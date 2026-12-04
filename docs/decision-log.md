@@ -92,3 +92,11 @@ The first `dbt build` ran 3 models and 22 tests: 18 passed, 3 warned, 1 failed. 
 - **Currency.** `total_value_eur` is filled only when every listed currency is EUR. About 40 notices are excluded. Staging must stop reading only the first listed currency.
 - **Contract nature.** Staging must stop reading only the first listed nature. **Decision:** `MIXED` when a notice lists more than one distinct nature (1,252 notices, 1.3%).
 - **Procedure type.** 8 codes plus 996 notices with none (`UNKNOWN`).
+
+## 2026-12-04: Marts build
+
+- **Decision:** The data model was approved as proposed, with name plus country as the buyer key (default).
+- **Built:** five seeds (country, CPV division, procedure type, contract nature, submission type), `dim_date`, `dim_buyer` and five dimensions on top of the seeds, `fct_award_notices`, `fct_tender_counts` and `bridge_notice_cpv`. Staging now flags the latest version of each notice, reads contract nature and currency as distinct values (MIXED and MULTI), and carries `notice_identifier`.
+- **Reference data.** CPV division names come from the official CPV 2008 guide (Annex 1). Procedure and submission type labels come from TED's eForms code lists. Seeds force text columns so the division `03` does not become the number 3.
+- **Tests as SQL, not generic tests.** Foreign-key checks are singular tests in `dbt/tests/`, so they work the same on every dbt version.
+- **Checked here only on synthetic notices,** not on real data. The first real `dbt build` is the real test.

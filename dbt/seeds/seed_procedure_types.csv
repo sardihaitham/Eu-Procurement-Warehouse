@@ -1,0 +1,10 @@
+procedure_type_key,procedure_type_name
+open,Open
+restricted,Restricted
+neg-w-call,Negotiated with prior publication of a call for competition / competitive with negotiation
+neg-wo-call,Negotiated without prior call for competition
+comp-dial,Competitive dialogue
+innovation,Innovation partnership
+oth-single,Other single stage procedure
+oth-mult,Other multiple stage procedure
+UNKNOWN,Not reported
