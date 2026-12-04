@@ -1,0 +1,58 @@
+# Continuous integration: on every push and pull request, build the warehouse
+# from scratch on a clean machine and run every dbt test.
+#
+# It uses the same Docker Compose setup as the README, with a one-month sample
+# (January 2025, Germany, France, Austria) so a run stays short. The full year
+# is loaded only on your own computer.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:          # lets you start it by hand from the Actions tab
+
+permissions:
+  contents: read
+
+concurrency:                  # a newer push cancels an older run of the same branch
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # Throwaway database that only exists during this run, so these values are not secrets.
+      POSTGRES_USER: warehouse
+      POSTGRES_PASSWORD: ci_only_password
+      POSTGRES_DB: procurement
+      POSTGRES_PORT: "5432"
+
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Start Postgres
+        run: docker compose up -d --wait postgres
+
+      - name: Build the tools image
+        run: docker compose build dbt
+
+      - name: Check the dbt connection
+        run: docker compose run --rm dbt dbt debug
+
+      - name: Load a one-month sample from TED
+        run: docker compose run --rm ingest python ingestion/load_raw.py --months 1
+
+      - name: Build and test the warehouse
+        run: docker compose run --rm dbt dbt build
+
+      - name: Show Postgres logs if something failed
+        if: failure()
+        run: docker compose logs postgres --tail 100
+
+      - name: Stop containers
+        if: always()
+        run: docker compose down -v
