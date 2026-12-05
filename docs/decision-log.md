@@ -151,3 +151,9 @@ The first `dbt build` ran 3 models and 22 tests: 18 passed, 3 warned, 1 failed. 
 - **Why the credentials are written in the file:** the database exists only during the run and is deleted afterwards, so there is nothing to protect.
 - **Result:** the first run passed in 3 minutes 37 seconds (commit 0abf0e2). The tests tuned on the full year also hold on a one-month sample.
 - **Not covered:** the CI sample has no row-count or value checks against the full-year results. It proves the pipeline builds and its tests pass, not that the figures are the same as in the full run.
+
+## 2026-12-05: Release 1.0
+
+- **Licence: MIT.** It is short, common in portfolio and open-source data projects, and lets anyone reuse the code with credit. It covers the code only. The TED data stays under TED's own terms, which the README links.
+- **One chart in the README:** reported contract value by buyer country, with each country's coverage printed beside its bar. A chart without the coverage would suggest Germany awards far less than France, which the data cannot show. The numbers are copied by hand from `analysis/01_readme_questions.sql`, and the script that draws the chart says so.
+- **Version 1.0 tag:** the pipeline runs end to end on the full year, the tests pass in a container and in CI, and every known limit is written in the README.

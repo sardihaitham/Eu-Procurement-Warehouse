@@ -4,7 +4,7 @@
 
 An end-to-end ELT pipeline and dimensional warehouse built on public EU procurement data from [TED (Tenders Electronic Daily)](https://ted.europa.eu): contract award notices published in 2025 by buyers in Germany, France and Austria (97,451 distinct notices).
 
-**Status:** extract, load, staging, dimensional model, tests, analysis and containers and CI are working (see the [roadmap](#roadmap)).
+**Status:** complete (version 1.0). Extract, load, staging, dimensional model, tests, analysis, containers and CI all work (see the [roadmap](#roadmap)).
 
 ## What it answers
 
@@ -16,6 +16,10 @@ The full write-up, with the coverage and limits next to every number, is in [doc
 | Which sectors are growing or shrinking? | All notices rose 7.3% from the first half to the second. Energy products rose 83%, spread over many buyers. One year cannot separate a trend from a seasonal pattern. |
 | What share of contracts is won by SMEs? | Among notices that report a winner size, 79% in Germany, 68% in Austria and 54% in France have at least one SME winner. A second measure, SME share of tenders received, gives the same order. |
 | How many bids does a typical tender get? | A median of 3 in Germany and Austria and 2 in France (lots where no tender was received count as 0). Negotiated procedures without a call for competition have a median of 1 bid and 76% single-bid tenders. |
+
+![Reported contract value by buyer country](docs/img/value-by-country.png)
+
+The chart shows why coverage has to sit next to every total: Germany has the most notices, but fewer than half of them carry a usable value.
 
 ## Architecture
 
@@ -34,7 +38,7 @@ TED Search API  ->  Python ingestion  ->  Postgres raw (JSON)  ->  dbt staging  
 | Containers | Docker Compose: Postgres, plus on-demand `ingest` and `dbt` jobs in one Python 3.13 image |
 | Transformation | dbt-core 1.12 and dbt-postgres 1.11 |
 | Quality | dbt tests: generic and singular SQL tests, with warn and error severities |
-| CI | GitHub Actions (planned) |
+| CI | GitHub Actions: builds the warehouse from scratch and runs every test on each push |
 
 Why it is built this way, including the alternatives I rejected, is in the [decision log](docs/decision-log.md).
 
@@ -129,7 +133,7 @@ dbt/         dbt project: staging, marts, seeds, tests
 analysis/    SQL that answers the four questions, plus follow-up checks
 docker/      Dockerfile for the Python tools, Postgres init scripts
 docs/        Findings, data model, decision log, data source notes
-scripts/     Helper scripts (PowerShell env loader, data checks)
+scripts/     Helper scripts (PowerShell env loader, data checks, results chart)
 ```
 
 ## Roadmap
@@ -141,7 +145,7 @@ scripts/     Helper scripts (PowerShell env loader, data checks)
 - [x] Phase 4: Testing, analysis and findings
 - [x] Phase 5: Containerize ingestion and dbt with Docker Compose (the full dbt build passes inside the container)
 - [x] Phase 6: CI with GitHub Actions (every push builds the warehouse from scratch on a one-month sample and runs all tests)
-- [ ] Phase 7: Polish and release
+- [x] Phase 7: Polish and release (MIT licence, results chart, version 1.0)
 
 ## Known limits
 
@@ -162,4 +166,4 @@ scripts/     Helper scripts (PowerShell env loader, data checks)
 
 Data comes from [TED](https://ted.europa.eu) and is reused under the terms in the [TED legal notice](https://ted.europa.eu/en/legal-notice). Please cite TED as the source. Notices can contain personal data, so staging keeps only counts of winner names, not the names. This repository is not affiliated with the European Union, and it does not use the TED logo.
 
-Code licence: MIT (to be confirmed).
+Code licence: [MIT](LICENSE). The licence covers the code in this repository. The TED data keeps its own terms, linked above.
